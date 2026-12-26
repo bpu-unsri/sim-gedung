@@ -377,6 +377,51 @@
       opacity: 0.3 !important;
       text-decoration: line-through !important;
     }
+
+    /* ===== Menu samping (setelah login) ===== */
+    #app-sidebar, #smp-latar, #smp-bar { display: none; }
+    body.ada-samping #app-sidebar {
+      display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; width: 256px; z-index: 45;
+      background: linear-gradient(180deg, #162E52 0%, #1E3E98 60%, #1E40AF 100%); color: #fff;
+      padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+    .smp-kepala { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.14); }
+    .smp-kepala img { width: 34px; height: 34px; object-fit: contain; }
+    .smp-kepala b { display: block; font-size: 15px; line-height: 1.2; }
+    .smp-kepala span { display: block; font-size: 11px; color: #bfdbfe; }
+    #smp-tutup { margin-left: auto; display: none; padding: 8px; border-radius: 10px; }
+    #smp-isi { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px; }
+    .smp-judul { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #F3C65F; padding: 12px 12px 4px; }
+    .smp-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: #dbeafe; text-align: left; }
+    .smp-item svg, .smp-item i { width: 18px; height: 18px; flex: none; }
+    .smp-item:hover { background: rgba(255,255,255,.12); color: #fff; }
+    .smp-item.aktif { background: #fff; color: #1E40AF; font-weight: 700; }
+    .smp-item:focus-visible { outline: 2px solid #F3C65F; outline-offset: -2px; }
+    .smp-kaki { border-top: 1px solid rgba(255,255,255,.14); padding: 10px; }
+    .smp-akun { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 6px 8px; }
+    #smp-nama { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .smp-keluar { background: rgba(255,255,255,.1); justify-content: center; }
+    .smp-keluar:hover { background: rgba(239,68,68,.45); }
+    @media (min-height: 500px) and (max-height: 760px) and (min-width: 1024px) {
+      .smp-item { min-height: 34px; } .smp-kepala { padding-top: 10px; padding-bottom: 10px; } .smp-judul { padding-top: 8px; }
+    }
+    body.ada-samping #desktop-nav, body.ada-samping #mobile-bottom-nav,
+    body.ada-samping #auth-user, body.ada-samping #btn-open-qr-scanner, body.ada-samping #admin-tabs { display: none !important; }
+    @media (min-width: 1024px) {
+      body.ada-samping { padding-left: 256px; }
+      body.ada-samping header.glass-nav { display: none; }
+    }
+    @media (max-width: 1023.98px) {
+      body.ada-samping { padding-bottom: 0; }
+      body.ada-samping #smp-bar { display: flex; align-items: center; gap: 10px; }
+      #smp-buka { padding: 9px; border-radius: 10px; background: rgba(255,255,255,.12); }
+      #smp-buka:focus-visible { outline: 2px solid #F3C65F; }
+      body.ada-samping #app-sidebar { width: min(280px, 84vw); transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
+      body.ada-samping.smp-terbuka #app-sidebar { transform: none; visibility: visible; box-shadow: 8px 0 32px rgba(2,6,23,.35); }
+      body.ada-samping.smp-terbuka #smp-latar { display: block; position: fixed; inset: 0; background: rgba(2,6,23,.55); z-index: 44; }
+      body.ada-samping.smp-terbuka { overflow: hidden; }
+      #smp-tutup { display: block; }
+    }
   </style>
 </head>
 
@@ -484,6 +529,12 @@
   <!-- TOP NAVBAR -->
   <header class="glass-nav text-white sticky top-0 z-40 border-b border-blue-600/40 shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div id="smp-bar">
+        <button type="button" id="smp-buka" onclick="bukaMenuSamping(true)" aria-label="Buka menu" aria-controls="app-sidebar" aria-expanded="false">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <b class="text-sm">SIM-Gedung</b>
+      </div>
       <!-- Desktop Navigation -->
       <nav class="hidden md:flex items-center gap-1" id="desktop-nav">
         <button id="nav-katalog-desktop" onclick="navigateTo('katalog')" data-nav="katalog"
@@ -533,6 +584,20 @@
       </div>
     </div>
   </header>
+  <!-- MENU SAMPING (setelah login) -->
+  <aside id="app-sidebar" aria-label="Menu utama">
+    <div class="smp-kepala">
+      <img src="assets/logo-unsri.png" alt="">
+      <div><b>SIM-Gedung</b><span>BPU Universitas Sriwijaya</span></div>
+      <button type="button" id="smp-tutup" onclick="bukaMenuSamping(false)" aria-label="Tutup menu"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <nav id="smp-isi"></nav>
+    <div class="smp-kaki">
+      <div class="smp-akun"><span id="smp-nama"></span><span id="smp-peran"></span></div>
+      <button type="button" class="smp-item smp-keluar" onclick="handleLogout()"><i data-lucide="log-out"></i> Keluar</button>
+    </div>
+  </aside>
+  <div id="smp-latar" onclick="bukaMenuSamping(false)"></div>
   <!-- MAIN CONTENT CONTAINER -->
   <main class="flex-1 w-full">
     <!-- VIEW 1: KATALOG GEDUNG -->
@@ -742,7 +807,7 @@
     <!-- VIEW 4: PANEL ADMIN -->
     <section id="view-admin" class="view-section hidden fade-in max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
       <!-- Tab Admin Utama -->
-      <div class="flex overflow-x-auto gap-2 border-b border-slate-200 mb-6 pb-1">
+      <div id="admin-tabs" class="flex overflow-x-auto gap-2 border-b border-slate-200 mb-6 pb-1">
         <button onclick="switchAdminTab('dashboard')" id="tab-admin-dashboard"
           class="admin-tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-[#1E40AF] text-[#1E40AF] flex items-center gap-2 whitespace-nowrap">
           <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard & Ringkasan
@@ -2700,6 +2765,7 @@
         document.getElementById('tab-admin-' + t)?.classList.add('hidden');
         document.getElementById('admin-sub-' + t)?.classList.add('hidden');
       });
+      renderMenuSamping();
     }
     function handleSessionExpired(msg) {
       if (currentUser) {
@@ -3016,6 +3082,59 @@
         })
         .getInitialData(getAuthToken());
     }
+    /* ---------- menu samping: isinya mengikuti menu & tab yang boleh dilihat peran ini ---------- */
+    let tampilanAktif = 'katalog';
+    const IKON_TAB = { dashboard: 'layout-dashboard', tabel: 'table', kalender: 'calendar-range', gedung: 'building-2', walogs: 'history', fonnte: 'message-square', users: 'users', loginlogs: 'shield-alert' };
+    function bukaMenuSamping(buka) {
+      document.body.classList.toggle('smp-terbuka', buka);
+      document.getElementById('smp-buka')?.setAttribute('aria-expanded', String(buka));
+      if (buka) setTimeout(() => document.querySelector('#smp-isi .smp-item')?.focus(), 220);
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('smp-terbuka')) bukaMenuSamping(false); });
+    function renderMenuSamping() {
+      const wadah = document.getElementById('smp-isi');
+      if (!wadah) return;
+      document.body.classList.toggle('ada-samping', !!currentUser);
+      if (!currentUser) { wadah.innerHTML = ''; document.body.classList.remove('smp-terbuka'); return; }
+      const boleh = id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
+      const item = (ikon, teks, aksi, aktif) => `<button type="button" class="smp-item${aktif ? ' aktif' : ''}" data-smp="${aksi}"${aktif ? ' aria-current="page"' : ''}><i data-lucide="${ikon}"></i> <span>${escapeHtml(teks)}</span></button>`;
+      let h = '';
+      const admin = boleh('nav-admin-desktop');
+      if (admin) {
+        h += `<div class="smp-judul">${escapeHtml(document.getElementById('nav-admin-desktop-label')?.textContent || 'Panel Admin')}</div>`;
+        Object.keys(IKON_TAB).forEach(t => {
+          if (!boleh('tab-admin-' + t)) return;
+          const bus = t === 'gedung' && currentUser.role === 'Admin Bus';
+          h += item(bus ? 'bus' : IKON_TAB[t], document.getElementById('tab-admin-' + t).textContent.trim(), 'tab:' + t, tampilanAktif === 'admin' && activeAdminTab === t);
+        });
+        h += '<div class="smp-judul">Menu Umum</div>';
+      }
+      h += item('building-2', 'Katalog Gedung', 'katalog', tampilanAktif === 'katalog');
+      if (boleh('nav-jadwal-desktop')) h += item('calendar-days', 'Jadwal Ruang', 'jadwal', tampilanAktif === 'jadwal');
+      if (boleh('nav-riwayat-desktop')) h += item('file-text', 'Riwayat & Surat', 'riwayat', tampilanAktif === 'riwayat');
+      h += item('scan-line', 'Scan QR', 'scan', false);
+      const gulir = wadah.scrollTop;
+      wadah.innerHTML = h;
+      wadah.scrollTop = gulir;
+      document.getElementById('smp-nama').textContent = currentUser.nama || '';
+      const peran = document.getElementById('smp-peran');
+      peran.textContent = currentUser.role || '';
+      peran.className = document.getElementById('user-display-role')?.className || '';
+      refreshIcons(document.getElementById('app-sidebar'));
+    }
+    document.addEventListener('click', e => {
+      const b = e.target.closest('#smp-isi [data-smp]');
+      if (!b) return;
+      const aksi = b.getAttribute('data-smp');
+      bukaMenuSamping(false);
+      if (aksi === 'scan') return openQrScannerModal();
+      if (aksi.startsWith('tab:')) {
+        if (tampilanAktif !== 'admin') navigateTo('admin');
+        switchAdminTab(aksi.slice(4));
+        window.scrollTo({ top: 0 });
+      } else navigateTo(aksi);
+    });
+
     function navigateTo(view) {
       if (view === 'admin' && (!currentUser || (currentUser.role !== 'Admin' && currentUser.role !== 'Super Admin' && currentUser.role !== 'Admin Bus' && currentUser.role !== 'Admin Input' && currentUser.role !== 'Petugas Input' && currentUser.role !== 'Operator'))) {
         showToast('Akses terbatas untuk administrator.', 'error');
@@ -3054,6 +3173,9 @@
       if (view === 'jadwal') renderJadwalList();
       if (view === 'riwayat') renderRiwayat();
       if (view === 'admin') renderAdminPanel();
+      tampilanAktif = view;
+      bukaMenuSamping(false);
+      renderMenuSamping();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       refreshIcons();
     }
@@ -3724,6 +3846,7 @@
       if (t === 'users') loadAdminUsers();
       if (t === 'loginlogs') loadAdminLoginLogs();
       refreshIcons(document.getElementById('admin-sub-' + t));
+      renderMenuSamping();
     }
 
     function renderAdminDashboard() {
@@ -5937,6 +6060,7 @@
         document.getElementById('tab-admin-loginlogs')?.classList.add('hidden');
       }
       refreshIcons();
+      renderMenuSamping();
     }
     function handleLogout() {
       const oldToken = getAuthToken();
