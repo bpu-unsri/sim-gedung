@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sim-gedung-unsri-v7';
+const CACHE_NAME = 'sim-gedung-unsri-v9';
 const STATIC_ASSETS = [
   './',
   './index.html',
