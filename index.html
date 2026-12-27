@@ -6283,10 +6283,13 @@
               const dataUri = `data:${res.mimeType};base64,${res.base64}`;
               dlLink.href = dataUri;
               body.innerHTML = renderImagePreview(dataUri, res.name || title);
-            } else if (mime.includes('pdf') && res.base64 && !isMobile) {
+            } else if (mime.includes('pdf') && res.base64) {
               activeDocBlobUrl = base64ToBlobUrl(res.base64, 'application/pdf');
               dlLink.href = activeDocBlobUrl;
-              body.innerHTML = renderPdfPreview(activeDocBlobUrl, res.previewUrl || fallbackPreview, res.name);
+              extLink.classList.add('hidden');
+              body.innerHTML = isMobile
+                ? '<div class="p-8 text-center text-sm text-slate-600">Ketuk tombol unduh untuk membuka PDF.</div>'
+                : renderPdfPreview(activeDocBlobUrl, activeDocBlobUrl, res.name);
             } else {
               body.innerHTML = renderPdfPreview(res.previewUrl || fallbackPreview, '', res.name || title);
             }
