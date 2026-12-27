@@ -1,14 +1,84 @@
-/* Hanya aset statis yang disimpan. Data dari Apps Script TIDAK pernah di-cache. Naikkan VERSI setiap rilis. */
-const VERSI = 'agenda-1.6.0';
-const ASET = ['./', 'index.html', 'manifest.json', 'css/app.css?v=1.0.0', 'icons/ikon-192.png',
-  ...['config', 'ikon', 'inti', 'halaman', 'berkas', 'laporan', 'admin', 'demo', 'mulai', 'ai-setup', 'qrcode', 'jsQR'].map(n => `js/${n}.js?v=1.0.0`),
-  ...['400', '500', '600', '700'].map(w => `fonts/plus-jakarta-sans-latin-${w}-normal.woff2`), 'fonts/fira-code-latin-500-normal.woff2'];
-self.addEventListener('install', e => e.waitUntil(caches.open(VERSI).then(c => c.addAll(ASET.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== VERSI && x.startsWith('agenda-')).map(x => caches.delete(x)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;   // API lewat langsung ke jaringan
-  const segar = fetch(e.request).then(r => { if (r.ok) { const s = r.clone(); caches.open(VERSI).then(c => c.put(e.request, s)); } return r; });
-  if (e.request.mode === 'navigate' || u.pathname.endsWith('config.js')) e.respondWith(segar.catch(() => caches.match(e.request).then(x => x || caches.match('index.html'))));
-  else e.respondWith(caches.match(e.request).then(x => { if (x) { segar.catch(() => { }); return x; } return segar; }));
+const CACHE_NAME = 'sim-gedung-unsri-v10';
+const STATIC_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './config.js',
+  './assets/logo-unsri.png'
+];
+
+const CDN_CACHE_HOSTS = [
+  'cdn.tailwindcss.com',
+  'unpkg.com',
+  'cdn.jsdelivr.net',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com'
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(STATIC_ASSETS)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(
+      keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+    ))
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+
+  // Jangan pernah cache endpoint API backend GAS / redirect GAS / WhatsApp Fonnte
+  if (
+    url.hostname.includes('script.google.com') ||
+    url.hostname.includes('script.googleusercontent.com') ||
+    url.hostname.includes('api.fonnte.com')
+  ) {
+    e.respondWith(fetch(e.request));
+    return;
+  }
+
+  // Network-first untuk halaman HTML (hanya cache jika response OK 200)
+  if (e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/config.js') || url.pathname === '/') {
+    e.respondWith(
+      fetch(e.request)
+        .then(res => {
+          if (res && res.ok && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(e.request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(e.request).then(c => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate untuk library CDN agar cepat & tetap berfungsi saat offline
+  if (CDN_CACHE_HOSTS.some(h => url.hostname === h || url.hostname.endsWith('.' + h))) {
+    e.respondWith(
+      caches.open(CACHE_NAME).then(cache =>
+        cache.match(e.request).then(cached => {
+          const networkFetch = fetch(e.request).then(res => {
+            if (res && (res.ok || res.type === 'opaque')) {
+              cache.put(e.request, res.clone());
+            }
+            return res;
+          }).catch(() => cached);
+          return cached || networkFetch;
+        })
+      )
+    );
+    return;
+  }
+
+  // Cache-first untuk aset statis lokal
+  e.respondWith(
+    caches.match(e.request).then(cached => cached || fetch(e.request))
+  );
 });
